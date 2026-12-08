@@ -32,9 +32,12 @@ class CliTests(unittest.TestCase):
                 source = ROOT / "examples" / f"{name}.conf"
                 target = Path(directory) / f"{name}.toml"
                 with self.subTest(example=name):
-                    run = self.execute(["--output", target], source.read_bytes())
+                    run = self.execute(
+                        ["--output", target], source.read_bytes()
+                    )
                     self.assertEqual(run.returncode, 0, run.stderr)
-                    self.assertEqual(tomllib.loads(target.read_text())[key], value)
+                    result = tomllib.loads(target.read_text())
+                    self.assertEqual(result[key], value)
 
     def test_errors_preserve_destination(self):
         """Keep the previous output when parsing or evaluation fails."""

@@ -9,6 +9,8 @@ from .syntax import ConfigError, parse
 
 MIN_INT = -(1 << 63)
 MAX_INT = (1 << 63) - 1
+MAX_POWER_EXPONENT = MAX_INT.bit_length()
+OPERATOR_ARITY = 2
 
 
 def integer64(number):
@@ -22,7 +24,7 @@ def power(base, exponent):
     """Evaluate nonnegative integer powers without huge intermediates."""
     if exponent < 0:
         raise ConfigError("pow() требует неотрицательную степень.")
-    if abs(base) > 1 and exponent > 63:
+    if abs(base) > 1 and exponent > MAX_POWER_EXPONENT:
         raise ConfigError("Результат pow() выходит за диапазон int64.")
     return pow(base, exponent)
 
@@ -79,7 +81,7 @@ class Evaluate(Transformer_NonRecursive):
         stack = []
         for term in terms:
             if isinstance(term, str):
-                if len(stack) < 2:
+                if len(stack) < OPERATOR_ARITY:
                     raise ConfigError(f"Для {term} нужны два операнда.")
                 right = stack.pop()
                 left = stack.pop()
@@ -89,7 +91,9 @@ class Evaluate(Transformer_NonRecursive):
             else:
                 stack.append(term)
         if len(stack) != 1:
-            raise ConfigError("Постфиксное выражение должно дать одно значение.")
+            raise ConfigError(
+                "Постфиксное выражение должно дать одно значение."
+            )
         return stack[0]
 
     def declaration(self, children):
