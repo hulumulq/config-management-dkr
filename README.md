@@ -60,26 +60,114 @@ base = 2
 values = [[0, -1], 7, []]
 ```
 
-## Три примера
+## Три полных примера
+
+### Телеметрия
+
+Интервалы опроса, пороги и вложенный массив смещений.
 
 ```sh
 ./run.sh -o /tmp/telemetry.toml < examples/telemetry.conf
-./run.sh -o /tmp/warehouse.toml < examples/warehouse.conf
-./run.sh -o /tmp/graphics.toml < examples/graphics.conf
+cat /tmp/telemetry.toml
 ```
 
-- Телеметрия. Конфигурация интервалов и порогов даёт
-  `offsets = [[-2, 0], [2, 5]]`.
-- Склад. Расчёт ёмкости даёт `capacity_target = 136`.
-- Графика. Расчёт размера текстуры даёт `texture_size = 256`,
-  а расчёт глубин слоёв — `layer_depths = [3, 0, 8]`.
+Полный вход из `examples/telemetry.conf`.
+
+```text
+const base_sample_ms = 50
+const burst_sample_ms = ^(base_sample_ms 2 pow())
+const thresholds = { +15. 22. ^(22 8 +). }
+const offsets = { {-2. 0.}. {2. ^(2 3 +).}. }
+```
+
+Полный результат TOML.
+
+```toml
+base_sample_ms = 50
+burst_sample_ms = 2500
+thresholds = [15, 22, 30]
+offsets = [[-2, 0], [2, 5]]
+```
+
+### Склад
+
+Расчёт ёмкости склада и остатки по зонам.
 
 ```sh
-printf 'const invalid = {1 2}\n' | ./run.sh -o /tmp/invalid.toml
+./run.sh -o /tmp/warehouse.toml < examples/warehouse.conf
+cat /tmp/warehouse.toml
 ```
 
-В этом случае Lark сообщает о синтаксической ошибке с номером
-строки и столбца.
+Полный вход из `examples/warehouse.conf`.
+
+```text
+const bins_per_aisle = 12
+const aisle_count = 8
+const capacity_target = ^(bins_per_aisle 2 pow() aisle_count -)
+const stock_by_zone = { {2. 0. 12.}. {3. 1. 10.}. {}. }
+```
+
+Полный результат TOML.
+
+```toml
+bins_per_aisle = 12
+aisle_count = 8
+capacity_target = 136
+stock_by_zone = [[2, 0, 12], [3, 1, 10], []]
+```
+
+### Графика
+
+Размер текстуры, координаты начала и глубины слоёв.
+
+```sh
+./run.sh -o /tmp/graphics.toml < examples/graphics.conf
+cat /tmp/graphics.toml
+```
+
+Полный вход из `examples/graphics.conf`.
+
+```text
+const grid_base = 4
+const texture_size = ^(grid_base 4 pow())
+const origin = { -10. 0. }
+const layer_depths = { ^(grid_base 1 -). 0. ^(grid_base 4 +). }
+```
+
+Полный результат TOML.
+
+```toml
+grid_base = 4
+texture_size = 256
+origin = [-10, 0]
+layer_depths = [3, 0, 8]
+```
+
+## Примеры ошибок
+
+Пропущена точка между элементами массива. Код завершения 1.
+
+```sh
+printf '%s\n' 'const invalid = {1 2}' |
+    ./run.sh -o /tmp/invalid.toml
+```
+
+```text
+Ошибка: Синтаксическая ошибка, строка 1, столбец 20.
+const invalid = {1 2}
+                   ^
+```
+
+Имя константы ещё не объявлено. Код завершения 1.
+
+```sh
+printf '%s\n' 'const invalid = ^(missing 1 +)' |
+    ./run.sh -o /tmp/invalid.toml
+```
+
+```text
+Ошибка: Строка 1: константа «missing» не определена.
+```
 
 ## Код и история
 
