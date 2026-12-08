@@ -1,0 +1,21 @@
+start: declaration+          -> document
+     | value                 -> standalone
+
+declaration: "const" NAME "=" value
+?value: INT                   -> integer
+      | array
+      | expression
+array: "{" (value ("." value)* "."?)? "}"
+expression: "^(" term+ ")"
+?term: INT                    -> integer
+     | NAME                   -> reference
+     | "+"                    -> add
+     | "-"                    -> subtract
+     | POW                    -> power
+
+POW.2: "pow()"
+INT: /[+-]?(?:[1-9][0-9]*|0)(?![0-9A-Za-z_])/
+NAME: /[_a-zA-Z][_a-zA-Z0-9]*/
+
+%import common.WS
+%ignore WS
